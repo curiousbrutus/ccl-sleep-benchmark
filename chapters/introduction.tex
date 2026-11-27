@@ -1,0 +1,51 @@
+\section{Introduction}
+
+Sleep is the largest single application of consumer neurotechnology. A device that can stage sleep from
+one forehead electrode promises cheaper screening, longitudinal monitoring and closed-loop interventions,
+and the market already sells such devices. The scientific question is narrower than the marketing:
+\emph{how well can one low-cost channel stage sleep, and what does it take to prove it?}
+
+Three problems make the published evidence hard to compare. First, \textbf{leakage}. Sleep recordings
+are highly autocorrelated; random epoch splits put near-identical 30\,s windows into training and test
+and inflate accuracy. Subject-wise splits are the minimum defensible protocol, and they are not universal.
+Second, \textbf{unmatched conditions}. Studies differ in montage, reference, sampling rate, stage
+definitions and label quality, so a $\kappa$ from one pipeline cannot be transferred to another device.
+Third, \textbf{untested claims}. Foundation models and teacher--student distillation are often presented
+as the route to better low-channel performance, but their gains are rarely measured under matched,
+leakage-controlled conditions with subject-level statistics. The wider field shows why this matters: a
+pivotal 40\,Hz sensory-stimulation trial missed its primary endpoint in 2026 \citep{picower2026hope},
+while an at-home transcranial direct-current device received regulatory authorisation in the same period
+\citep{flow2025fda} --- the difference between a claim and evidence is the evaluation protocol.
+
+This paper takes a deliberately conservative position: before scaling models, establish a trustworthy
+benchmark, then test the two claims that matter for a wearable --- \emph{does a bigger teacher help a
+one-channel student?} and \emph{does augmentation make the model survive the corruptions of a dry
+electrode?} We answer both, and one answer is negative.
+
+\paragraph{Research questions.}
+\begin{description}
+  \item[RQ1] Under a subject-wise, leakage-controlled protocol, how well does a compact single-channel
+  model stage sleep on a public benchmark?
+  \item[RQ2] Does distillation from a two-channel teacher improve a one-channel student, when evaluated
+  at the subject level?
+  \item[RQ3] Which simulated dry-electrode corruptions break the model, and does augmentation fix them?
+\end{description}
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{A leakage-controlled benchmark and a compact baseline.} On Sleep-EDF (20 subjects,
+  Fpz-Cz, five stages, subject-wise five-fold), a 4{,}789-parameter EEGNet reaches unweighted
+  $\kappa=0.728\pm0.049$, macro-F1 $0.700\pm0.034$ and ECE $0.009$. Weighted $\kappa$, the number usually
+  quoted in the sleep literature, is $0.821\pm0.069$; we report both and recommend the unweighted value
+  for cross-paper comparison.
+  \item \textbf{A null distillation result.} An apparent $+0.034$\,$\kappa$ at the fold level did not
+  replicate: a second run and a subject-level paired bootstrap gave $-0.016$ (95\% CI $[-0.056, 0.019]$).
+  We show that run-to-run variance alone exceeds the reported gain, and we close the distillation line for
+  the product.
+  \item \textbf{A corruption map with pre-registered thresholds.} Mild augmentation fixes the mild-noise
+  regime ($\kappa$ 0.426$\to$0.675) without clean-accuracy loss, while strong augmentation costs clean
+  performance and \emph{worsens} motion robustness. Motion is the limiting corruption; augmentation is the
+  wrong lever and IMU-gated artifact handling is the right one.
+  \item \textbf{Open artifacts and negative results.} Derived tables, notebooks, figure scripts and run
+  histories are archived so the nulls can be re-used rather than re-discovered.
+\end{enumerate}

@@ -1,0 +1,53 @@
+% ============================================================
+% arXiv preprint — plain article class.
+% Target venue after review: Behavior Research Methods / IEEE TNSRE.
+% ============================================================
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\captionsetup{font=small}
+
+\title{A Leakage-Controlled Single-Channel Sleep-Staging Benchmark:\\
+Small Models, Null Distillation, and Corruption Robustness for Wearable EEG}
+
+\author{%
+  Eyy\"ub G\"uven\thanks{Cyber Cognition Lab, \c{C}orlu, T\"urkiye; MSc student, Nam{\i}k Kemal University.
+  Correspondence: \texttt{eyyub.gvn@gmail.com}.}
+}
+
+\date{28 November 2026 \quad (preprint, not peer reviewed)}
+
+\begin{document}
+\maketitle
+
+\input{chapters/abstract}
+
+\input{chapters/introduction}
+\input{chapters/background}
+\input{chapters/methodology}
+\input{chapters/evaluation}
+\input{chapters/threats}
+\input{chapters/conclusion}
+
+\section*{Acknowledgment}
+The author thanks Dr.\ Asl{\i} Aksoy G\"uneo{\u{g}}du for advice and support, and the open-source
+maintainers of MNE-Python, PyTorch and scikit-learn. No external funding was received.
+
+\section*{Data and code availability}
+Sleep-EDF is public (PhysioNet, ODC-BY). All derived result tables, the analysis notebooks and the
+figure scripts are archived with this manuscript; the repository is private during review and will be
+made public with a DOI upon publication. No raw human recordings are redistributed.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,165 @@
+\section{Results}
+
+\subsection{Study 1: a compact baseline}
+Table~\ref{tab:baseline} reports per-fold performance and Figure~\ref{fig:baseline} visualises it. The
+4{,}789-parameter model reaches a mean quadratic-weighted $\kappa$ of $0.821\pm0.069$ and an
+\textbf{unweighted $\kappa$ of $0.728\pm0.049$}, with macro-F1 $0.700\pm0.034$ and accuracy
+$0.852\pm0.025$. The spread across folds is substantial (unweighted $\kappa$ 0.658--0.773), which is
+expected with 20 subjects and four held-out subjects per fold; per-fold reporting is therefore mandatory.
+
+\begin{table}[t]
+\centering
+\caption{Baseline EEGNet, subject-wise five-fold results.}
+\label{tab:baseline}
+\begin{tabular}{crrrr}
+\toprule
+Fold & $\kappa$ (quad.) & $\kappa$ (unweighted) & macro-F1 & accuracy \\
+\midrule
+0 & 0.767 & 0.658 & 0.649 & 0.827 \\
+1 & 0.729 & 0.698 & 0.679 & 0.829 \\
+2 & 0.849 & 0.764 & 0.721 & 0.874 \\
+3 & 0.875 & 0.745 & 0.725 & 0.847 \\
+4 & 0.884 & 0.773 & 0.723 & 0.882 \\
+\midrule
+mean $\pm$ sd & $0.821\pm0.069$ & $\mathbf{0.728\pm0.049}$ & $0.700\pm0.034$ & $0.852\pm0.025$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_baseline.pdf}
+\caption{Left: per-fold Cohen's $\kappa$, weighted and unweighted. Right: class distribution of the
+54{,}587 epochs; Wake dominates, N1 is rare.}
+\label{fig:baseline}
+\end{figure}
+
+Per-class behaviour (fold 4, representative) shows where the model fails: F1 is 0.96 for Wake, 0.86 for
+N3, 0.81 for N2, 0.70 for REM and only \textbf{0.29 for N1} (Figure~\ref{fig:confusion}). N1 is
+intrinsically ambiguous, and a single frontal channel carries little of the information that separates it
+from Wake and REM. The model is well calibrated (ECE $0.009$): its confidence tracks its accuracy, which
+matters for a product that must abstain when unsure.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/fig5_confusion.pdf}
+\caption{Confusion matrix for fold 4, normalised by true class (\%). N1 is the dominant error source;
+most N1 epochs are predicted as Wake or REM.}
+\label{fig:confusion}
+\end{figure}
+
+\paragraph{Quantization.} FX QAT converts the model from 0.026\,MB (FP32) to \textbf{0.015\,MB (INT8)}, a
+42\% reduction. On fold 4 the quantized model reaches $\kappa=0.866$ (quadratic) / 0.753 (unweighted)
+against 0.884 / 0.773 for FP32, a loss of about 0.02 unweighted $\kappa$ (Table~\ref{tab:int8}). For a
+wearable-class model this is a deployable trade.
+
+\begin{table}[t]
+\centering
+\caption{FP32 vs INT8 (fold 4, same test set).}
+\label{tab:int8}
+\begin{tabular}{lrrrrr}
+\toprule
+ & size (MB) & $\kappa$ quad. & $\kappa$ unw. & macro-F1 & accuracy \\
+\midrule
+FP32 & 0.026 & 0.884 & 0.773 & 0.723 & 0.882 \\
+INT8 (QAT) & \textbf{0.015} & 0.866 & 0.753 & 0.700 & 0.872 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Study 2: does distillation help?}
+\label{sec:distill}
+The teacher (two channels, 4{,}805 parameters) is stronger than either student, as expected: teacher
+$\kappa=0.869$, CE student $0.820$, KD student $0.808$ in the second run (Table~\ref{tab:distill}).
+The first run told a different story: fold-level KD$-$CE was $+0.034$, with a fold-level bootstrap CI
+that barely excluded zero. We reran the identical design with subject-level outputs, and the effect
+reversed.
+
+\begin{table}[t]
+\centering
+\caption{Distillation: teacher (2 channels) and students (1 channel). Quadratic-weighted $\kappa$
+unless noted.}
+\label{tab:distill}
+\begin{tabular}{lrrrr}
+\toprule
+Run & Teacher & Student-CE & Student-KD & KD$-$CE \\
+\midrule
+v1, fold-level & 0.872 & 0.786 & 0.819 & $+0.034$ \\
+v2, fold-level & 0.869 & 0.820 & 0.808 & $-0.012$ \\
+v2, subject-level & 0.869 & 0.820 & 0.808 & $\mathbf{-0.016}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_distillation.pdf}
+\caption{Left: per-fold KD$-$CE $\kappa$ in the two runs. The sign and magnitude change between runs.
+Right: subject-level paired bootstrap ($n=20$); the 95\% CI includes zero, so the apparent v1 gain is
+not established.}
+\label{fig:distill}
+\end{figure}
+
+\paragraph{Subject-level analysis.} Across 20 test subjects, mean KD$-$CE was \textbf{$-0.016$} with a
+95\% bootstrap CI of $[-0.056, +0.019]$; KD was better in 10 of 20 subjects. The teacher remained
+significantly better than the KD student ($+0.062$, 95\% CI $[0.019, 0.113]$). The first run's gain is
+explained by run-to-run variance: the CE student alone moved from 0.786 to 0.820 between identical runs
+($\Delta=0.034$), which is larger than the claimed distillation effect. \textbf{We therefore report a
+null result and do not ship distillation}; the plain CE student matches the baseline (0.820 vs 0.821)
+at half the training cost. Figure~\ref{fig:distill} makes the reversal visible.
+
+\subsection{Study 3: corruption robustness}
+Table~\ref{tab:robust} and Figure~\ref{fig:robust} summarise the robustness experiments. With mild
+augmentation (v2), clean accuracy is preserved ($0.712$ vs $0.715$) and the mild-noise failure is fixed:
+$\kappa$ rises from $0.426$ to $0.675$. At higher noise the model remains weak ($0.336$ vs $0.228$), and
+gain loss is not rescued ($0.528$ vs $0.453$). The stronger configuration (v3) passes only 4 of 8
+pre-registered thresholds; critically, it \emph{lowers} clean $\kappa$ ($0.714\to0.676$) and
+\textbf{worsens motion robustness} ($0.622\to0.481$). Contact loss, by contrast, was never the weak
+point: the clean model retains $0.70$ at 2\,s and $0.67$ at 5\,s of zeroed signal.
+
+\begin{table}[t]
+\centering
+\caption{Unweighted $\kappa$ under simulated corruptions (mean over five folds). ``--'' = condition not
+run in that configuration.}
+\label{tab:robust}
+\begin{tabular}{lrrrr}
+\toprule
+Condition & Clean-trained & Mild aug (v2) & Strong aug (v3) & Threshold \\
+\midrule
+clean & 0.715 & \textbf{0.712} & 0.676 & 0.70 \\
+noise 0.25 & 0.426 & \textbf{0.675} & 0.639 & 0.60 \\
+noise 0.50 & 0.228 & 0.336 & 0.281 & 0.40 \\
+gain $-40\%$ & 0.453 & \textbf{0.528} & 0.451 & 0.55 \\
+dropout 5\% & 0.705 & 0.710 & 0.674 & 0.55 \\
+contact loss 2\,s & 0.702 & -- & 0.671 & 0.55 \\
+contact loss 5\,s & 0.672 & -- & 0.655 & 0.40 \\
+gain drift & 0.626 & -- & 0.601 & 0.60 \\
+motion 1.2\,Hz & \textbf{0.622} & -- & 0.481 & 0.60 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_robustness.pdf}
+\caption{Unweighted $\kappa$ by corruption condition. Dashed lines mark pre-registered thresholds.
+Mild augmentation fixes the mild-noise regime; strong augmentation costs clean accuracy and hurts motion.}
+\label{fig:robust}
+\end{figure}
+
+\paragraph{Interpretation.} Augmentation is a targeted fix for additive noise, not a general remedy. The
+motion result is the informative one: teaching the model to ignore low-frequency structure removes a
+signal that overlaps slow sleep features, so the model becomes worse exactly where the wearable is most
+exposed. The correct response is not more augmentation but \emph{motion-aware quality control} --- gating
+epochs with an IMU, rejecting movement, and reporting the rejection rate --- which is a hardware--software
+feature, not a training trick.
+
+\subsection{Summary of findings}
+\begin{itemize}
+  \item A 4{,}789-parameter single-channel model, evaluated subject-wise, gives
+  $\kappa_{\text{unw.}}=0.728$ with excellent calibration and a 0.015\,MB INT8 footprint.
+  \item Distillation from a two-channel teacher does not improve the one-channel student; the earlier
+  positive result was run variance.
+  \item Mild augmentation fixes mild-noise robustness at no clean-accuracy cost; strong augmentation is a
+  net loss; motion is the limiting corruption.
+\end{itemize}

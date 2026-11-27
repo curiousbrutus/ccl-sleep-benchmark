@@ -1,0 +1,6 @@
+condition,clean_trained_kappa_unweighted,mild_aug_kappa_unweighted
+clean,0.715,0.712
+noise 0.25,0.426,0.675
+noise 0.50,0.228,0.336
+gain -40%,0.453,0.528
+dropout 5%,0.705,0.71

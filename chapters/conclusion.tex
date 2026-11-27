@@ -1,0 +1,37 @@
+\section{Conclusion and future work}
+
+We built a leakage-controlled, single-channel sleep-staging benchmark and used it to test two claims that
+wearable neurotechnology routinely makes. The first claim --- that a small model cannot be competitive
+--- is false: a 4{,}789-parameter EEGNet reaches unweighted $\kappa=0.728$ with a 0.015\,MB INT8 footprint
+and excellent calibration under subject-wise evaluation. The second claim --- that teacher--student
+distillation improves a one-channel student --- did not survive a subject-level analysis: the apparent
+gain reversed between runs, and the teacher's advantage reflects the second channel it sees, not
+information the student can recover. The third experiment maps the real failure surface: mild
+augmentation fixes noise robustness at no clean cost, strong augmentation backfires, and motion is the
+corruption that actually breaks the model.
+
+Three recommendations follow for anyone building a low-channel wearable.
+\begin{enumerate}
+  \item \textbf{Report unweighted $\kappa$, per-subject distributions and the class distribution.} A
+  single quadratic-weighted number hides the N1 failure and the fold spread.
+  \item \textbf{Split by subject, pre-register robustness thresholds, and report nulls.} The distillation
+  null is more useful to the field than another positive claim that does not replicate.
+  \item \textbf{Treat motion as a sensing problem, not a training problem.} Gate epochs with an IMU and
+  report the rejection rate; augmentation cannot teach a model to ignore a band it needs.
+\end{enumerate}
+
+\paragraph{Future work.}
+The immediate next step is the device itself: a dry-electrode capsule (Ø30\,mm, single forehead
+derivation, IMU, BLE) that runs the same protocol, followed by paired capsule--PSG nights. That study
+provides the device-adaptation number this benchmark deliberately leaves open: zero-shot performance on
+dry-electrode data, then fine-tuning on a small paired set. In parallel, three extensions are natural:
+(i) \emph{IMU-gated quality control}, measuring how much motion rejection recovers; (ii) \emph{cross-dataset
+replication} (SHHS, MASS) with the same subject-wise protocol; and (iii) \emph{foundation-model
+fine-tuning under the same leakage controls}, which is the fair test of whether scale helps a wearable.
+A public leaderboard with frozen splits and a fixed evaluation script would make those comparisons
+cumulative rather than anecdotal.
+
+The broader lesson is methodological. In a field where datasets are small, autocorrelated and expensive,
+the scarce resource is not parameters but trustworthy evaluation. A clean, reproducible single-channel
+result --- including its negative results --- is worth more than a complex multimodal demo whose signal
+origin and statistics are uncertain.

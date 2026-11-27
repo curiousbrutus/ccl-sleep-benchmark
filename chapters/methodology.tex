@@ -1,0 +1,115 @@
+\section{Data and methods}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_pipeline.pdf}
+\caption{Benchmark pipeline. Sleep-EDF Fpz-Cz recordings are epoched at 30\,s, split by subject into
+five folds, passed through a 4{,}789-parameter EEGNet, and evaluated with stage-wise, calibration and
+deployment metrics. The same folds are reused for the distillation and robustness studies.}
+\label{fig:pipeline}
+\end{figure}
+
+
+\subsection{Data}
+We use the Sleep-EDF Expanded corpus (PhysioNet, ODC-BY) \citep{kemp2000,goldberger2000}, specifically
+the 20 age-subset recordings that provide the forehead channel \texttt{EEG Fpz-Cz}. Fpz-Cz is the closest
+standard derivation to a forehead dry electrode. Signals are resampled to 100\,Hz, band-pass filtered
+(0.5--30\,Hz) and notched at 50\,Hz. Wake (W), N1, N2, N3 (stages 3 and 4 merged) and REM are scored at
+30\,s resolution following the AASM rules \citep{berry2023aasm}. Because the hypnogram is stored as variable-duration segments, we tile the scored
+window into contiguous 30\,s epochs and assign each epoch the stage of the segment covering its midpoint.
+This yields \textbf{54{,}587 epochs from 20 subjects}; the class distribution is strongly imbalanced
+(Table~\ref{tab:classes}).
+
+\begin{table}[t]
+\centering
+\caption{Epoch-level class distribution of the benchmark.}
+\label{tab:classes}
+\begin{tabular}{lrrrrr}
+\toprule
+ & W & N1 & N2 & N3 & REM \\
+\midrule
+Epochs & 37{,}410 & 1{,}240 & 9{,}200 & 2{,}981 & 3{,}756 \\
+Share (\%) & 68.5 & 2.3 & 16.9 & 5.5 & 6.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Splits and preprocessing}
+We use subject-wise five-fold cross-validation: no subject appears in both training and test. Within each
+fold, two training subjects are held out for early stopping. Normalisation statistics (mean, standard
+deviation) are computed on the training partition only and applied to validation and test. Class weights
+are computed on the training partition and passed to the cross-entropy loss. No test data are used for
+model or epoch selection. Epochs are 30\,s (3{,}000 samples at 100\,Hz).
+
+\subsection{Model and training}
+The model is EEGNet-8,2 \citep{lawhern2018}, a compact depthwise-separable convolutional network with
+\textbf{4{,}789 parameters}. It is trained with AdamW \citep{kingma2015adam} (learning rate
+$10^{-3}$, weight decay $10^{-4}$), batch size 128, at most 40 epochs, early stopping on validation
+quadratic-weighted $\kappa$ with patience 8, on a single T4 GPU. All models use the same data, folds and
+training budget; only the arm varies.
+
+\subsection{Metrics}
+We report quadratic-weighted Cohen's $\kappa$ \citep{cohen1960} (the common sleep-staging metric) and \textbf{unweighted}
+$\kappa$, which we recommend for cross-paper comparison. We also report macro-F1, accuracy, per-class F1,
+per-subject $\kappa$, and expected calibration error (ECE, 10 bins). The primary comparison is
+unweighted $\kappa$; quadratic-weighted values are reported alongside for continuity with the literature.
+
+\subsection{Quantization-aware training}
+To estimate deployment cost, we apply FX graph-mode quantization-aware training (QAT, \texttt{fbgemm}
+backend): the trained model is prepared for QAT, fine-tuned for three epochs on CPU with the training
+loss, converted to INT8, and evaluated on the same test fold. We report model size and the accuracy
+delta relative to FP32.
+
+\subsection{Distillation design}
+The teacher is the same EEGNet architecture with two input channels (Fpz-Cz and Pz-Oz; 4{,}805
+parameters). Two students receive the Fpz-Cz channel only: (i) a cross-entropy student trained with
+labels, and (ii) a distilled student trained with a combined loss
+\begin{equation}
+\mathcal{L} = \alpha\, T^{2}\,\mathrm{KL}\!\left(\mathrm{softmax}(z_s/T)\,\|\,\mathrm{softmax}(z_t/T)\right)
++ (1-\alpha)\,\mathrm{CE}(z_s, y),
+\end{equation}
+with temperature $T=4$ and $\alpha=0.7$. Teacher and students share folds, preprocessing and training
+budget. The paired comparison is student-KD minus student-CE, evaluated both per fold and per subject.
+
+\subsection{Corruption suite and pre-registered thresholds}
+We evaluate both clean-trained and augmented-trained models on six (v2) and nine (v3) corruption
+conditions: additive Gaussian noise at two levels, gain loss ($-40\%$), short dropout (5\% of the epoch),
+2\,s and 5\,s contact loss (contiguous zeroed segments), slow gain drift (linear ramp $0.6\to1.0$),
+motion-like 1.2\,Hz bursts, and 50\,Hz leakage. Augmentation is applied on the fly to training batches
+only. The mild (v2) configuration uses noise, gain and short dropout; the strong (v3) configuration adds
+contact loss, drift and motion. \textbf{Thresholds were fixed before each run} (Table~\ref{tab:thresh});
+they were not adjusted after seeing results.
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered robustness thresholds (unweighted $\kappa$, augmented model).}
+\label{tab:thresh}
+\begin{tabular}{lc}
+\toprule
+Condition & Minimum $\kappa$ \\
+\midrule
+clean & 0.70 \\
+noise 0.25 & 0.60 \\
+noise 0.50 & 0.40 \\
+gain $-40\%$ & 0.55 \\
+dropout 5\% & 0.55 \\
+contact loss 2\,s & 0.55 \\
+contact loss 5\,s & 0.40 \\
+gain drift & 0.60 \\
+motion 1.2\,Hz & 0.60 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Statistics}
+For distillation we report per-fold differences, a paired $t$-test on five folds and a permutation test.
+Because five folds are too few for a defensible subject-level claim, the confirmatory analysis is a
+\textbf{subject-level paired bootstrap}: each of the 20 test subjects contributes one KD$-$CE $\kappa$
+difference, and we resample subjects with replacement (20{,}000 resamples) \citep{efron1993bootstrap}. The distillation study was
+rerun once (``v1'' and ``v2'') to estimate run-to-run variance; both are reported. Robustness results are
+reported as means over folds with per-fold win counts; no $p$-values are attached to five-fold means.
+
+\subsection{Implementation}
+All code uses Python 3.12, MNE-Python \citep{gramfort2013mne}, PyTorch \citep{paszke2019pytorch} and
+scikit-learn; training runs on Kaggle T4 GPUs. Seeds are fixed, but GPU nondeterminism and early stopping
+produce the run-to-run variance we quantify in Section~\ref{sec:distill}.

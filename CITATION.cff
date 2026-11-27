@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, please cite it as below."
+title: "A Leakage-Controlled Single-Channel Sleep-Staging Benchmark: Small Models, Null Distillation, and Corruption Robustness for Wearable EEG"
+type: article
+authors:
+  - family-names: "Güven"
+    given-names: "Eyyüb"
+    affiliation: "Cyber Cognition Lab, Çorlu, Türkiye"
+    email: "eyyub.gvn@gmail.com"
+year: 2026
+date-released: 2026-11-28
+version: "0.1"
+license: CC-BY-4.0
+repository-code: "https://github.com/curiousbrutus/ccl-sleep-benchmark"
+keywords:
+  - sleep staging
+  - single-channel EEG
+  - wearable
+  - benchmark
+  - distillation
+  - robustness
+abstract: >-
+  A leakage-controlled benchmark for single-channel sleep staging on Sleep-EDF, with a compact
+  EEGNet baseline, a subject-level null result for teacher-student distillation, and a corruption
+  robustness map for dry-electrode wearables.

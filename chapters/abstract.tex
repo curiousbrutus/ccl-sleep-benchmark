@@ -1,0 +1,19 @@
+\begin{abstract}
+Single-channel sleep staging is the enabling technology for consumer wearables, yet the field's
+evidence is fragmented: datasets differ in montage and reference, splits often leak subjects across
+train and test, and claims about foundation models and teacher--student distillation are seldom tested
+under matched conditions. We present a leakage-controlled benchmark on the public Sleep-EDF corpus: one
+forehead channel (Fpz-Cz), 30\,s epochs, five stages, 20 subjects, and subject-wise five-fold
+cross-validation. A compact EEGNet with 4{,}789 parameters reaches a quadratic-weighted Cohen's
+$\kappa$ of $0.821\pm0.069$ and an unweighted $\kappa$ of $0.728\pm0.049$ (macro-F1 $0.700\pm0.034$;
+accuracy $0.852\pm0.025$), with excellent calibration (ECE $0.009$); quantization-aware training shrinks
+the model to 0.015\,MB at a cost of about 0.02\,$\kappa$. In a follow-up experiment, distillation from
+a two-channel teacher produced an apparent $+0.034$\,$\kappa$ gain at the fold level that reversed to
+$-0.016$ at the subject level with a subject-level paired bootstrap (95\% CI $[-0.056, 0.019]$);
+we therefore report a null result and close the distillation line. Finally, we map corruption
+robustness: mild augmentation raises $\kappa$ under mild noise from 0.426 to 0.675 without clean-accuracy
+loss, whereas stronger augmentation degrades clean performance and worsens motion artifacts, identifying
+motion as the limiting corruption for dry-electrode wearables. We release the benchmark, the negative
+results and the figure scripts, and argue that leakage-controlled small-model baselines are a more
+reliable foundation for wearable EEG than unverified scale claims.
+\end{abstract}

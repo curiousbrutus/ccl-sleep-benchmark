@@ -7,11 +7,16 @@ quadratic-weighted $\kappa$ of $0.821\pm0.069$, with macro-F1 $0.700\pm0.034$ an
 $0.852\pm0.025$. The spread across folds is substantial (unweighted $\kappa$ 0.658--0.773), which is
 expected with 20 subjects and four held-out subjects per fold; per-fold reporting is therefore mandatory.
 A majority-class (Wake) predictor reaches 0.685 accuracy but $\kappa=0$ and macro-F1 0.163, so the model's
-value lies in the non-Wake classes.
+value lies in the non-Wake classes. A band-power + Hjorth feature baseline with multinomial logistic
+regression reaches unweighted $\kappa=0.652\pm0.056$ (quadratic 0.662, macro-F1 0.643), well below the
+EEGNet's 0.728; the gain is therefore not merely from using any supervised classifier. The headline model uses quadratic early stopping and one seed,
+matching the original protocol. The cross-entropy student in Study~2 is a like-for-like
+three-seed, unweighted-selected one-channel baseline and reaches 0.738 (seed-averaged folds) / 0.740
+(subjects), so the headline 0.728 is conservative and the two protocols are reported side by side.
 
 \begin{table}[t]
 \centering
-\caption{Baseline EEGNet, subject-wise five-fold results, with a majority-class reference.}
+\caption{Baseline EEGNet, subject-wise five-fold results, with majority-class and feature-based references. The feature row is a mean over the same five folds (band-power + Hjorth features, multinomial logistic regression).}
 \label{tab:baseline}
 \begin{tabular}{crrrr}
 \toprule
@@ -25,6 +30,7 @@ Fold & $\kappa$ (quad.) & $\kappa$ (unweighted) & macro-F1 & accuracy \\
 \midrule
 mean $\pm$ sd & $0.821\pm0.069$ & $\mathbf{0.728\pm0.049}$ & $0.700\pm0.034$ & $0.852\pm0.025$ \\
 majority (W) & 0.000 & 0.000 & 0.163 & 0.685 \\
+feature LogReg (mean) & 0.662 & 0.652 & 0.643 & 0.803 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -59,7 +65,7 @@ single-fold estimate, not a calibration guarantee across folds or after quantiza
 
 \paragraph{Context.} Published numbers use different devices, cohorts and protocols, so they are not
 directly comparable. For orientation: a portable EEG headband reached full-night $\kappa=0.76$ against
-PSG with 84\% usable nights \citep{lanthier2025muse}, and DistillSleep reports macro-F1 of 0.78--0.81
+PSG with 84\% usable nights \citep{lanthier2025muse}, and DistillSleep reports teacher macro-F1 of 0.79--0.81
 across four cohorts \citep{park2025distillsleep}. Our 0.728 unweighted $\kappa$ is in the same broad
 range, but on a gel Fpz-Cz derivation with no wake trimming, and it should not be ranked against those
 studies without a matched protocol.
@@ -87,20 +93,22 @@ INT8 (QAT) & \textbf{0.015} & 0.866 & 0.753 & 0.700 & 0.872 \\
 
 \subsection{Study 2: does distillation help?}
 \label{sec:distill}
-The answer depends on the metric. Under quadratic-weighted selection and evaluation, the first run
-showed a fold-level gain ($+0.034$), which reversed in the second run (fold-level $-0.012$;
-subject-level $-0.016$, 95\% CI $[-0.056,+0.019]$). That is the null we originally reported. We then
-reran the study with three seeds and \emph{unweighted} selection, logging both metrics; in that run the
-KD student is consistently better on unweighted $\kappa$ (fold-level $+0.047$; subject-level $+0.045$,
-95\% CI $[0.020,+0.069]$; 15/20 subjects; per-seed means $+0.019$, $+0.066$, $+0.049$), while
-quadratic-weighted $\kappa$ is unchanged ($+0.005$, $p=0.63$). The metric, not the presence or absence
-of distillation, decides the answer.
+The answer depends on the metric, and the positive answer is exploratory. Under quadratic-weighted
+evaluation the first run showed a fold-level gain ($+0.034$), which reversed in the second run
+(fold-level $-0.012$; subject-level $-0.016$, 95\% CI $[-0.056,+0.019]$). That is the null we originally
+reported. Because v1/v2 did not log unweighted $\kappa$, and our pre-specified primary metric is
+unweighted, we then added a post-hoc rerun: three seeds, unweighted selection, both metrics logged. In
+that rerun KD beats CE on unweighted $\kappa$ (seed-averaged fold mean $+0.047$, $t=3.60$, $p=0.023$ with
+$n=5$ folds; subject mean $+0.045$, 95\% CI $[0.020,+0.069]$, $t=2.75$, $p=0.013$, 15/20 subjects), while
+quadratic-weighted $\kappa$ is unchanged ($+0.005$, $p=0.72$). The metric switch was made after seeing
+the null; the unweighted result is therefore \emph{exploratory and hypothesis-generating}, not
+confirmatory.
 
 \begin{table}[t]
 \centering
-\caption{Distillation: teacher (2 channels) and students (1 channel) across runs and metrics. v1/v2
-used quadratic-weighted selection; v3 used unweighted selection. Means are over five folds (v1, v2)
-or over 20 subjects; v3 aggregates three seeds (15 fold observations, 60 subject observations); control is one seed (5 folds, 20 subjects) selected on quadratic $\kappa$ and evaluated on both metrics.}
+\caption{Distillation: teacher (2 channels) and students (1 channel) across runs and metrics. Means are
+seed-averaged per fold ($n=5$ folds) and per subject ($n=20$ subjects); v3 uses three seeds, the control
+one seed. The subject-level bootstrap resamples the 20 subjects, not the 60 seed--subject rows.}
 \label{tab:distill}
 \begin{tabular}{llrrrr}
 \toprule
@@ -112,9 +120,11 @@ v2, subject & quadratic & 0.869 & 0.820 & 0.808 & $\mathbf{-0.016}$ \\
 v3, fold (3 seeds) & unweighted & 0.767 & 0.738 & 0.785 & $\mathbf{+0.047}$ \\
 v3, subject (3 seeds) & unweighted & 0.767 & 0.740 & 0.785 & $+0.045$ \\
 v3, fold (3 seeds) & quadratic & 0.863 & 0.818 & 0.823 & $+0.005$ \\
+v3, subject (3 seeds) & quadratic & 0.864 & 0.822 & 0.821 & $-0.002$ \\
 control, fold (quad.\ sel.) & unweighted & 0.775 & 0.718 & 0.776 & $+0.058$ \\
 control, subject (quad.\ sel.) & unweighted & 0.775 & 0.721 & 0.775 & $+0.055$ \\
 control, fold (quad.\ sel.) & quadratic & 0.875 & 0.802 & 0.826 & $+0.024$ \\
+control, subject (quad.\ sel.) & quadratic & 0.875 & 0.807 & 0.826 & $+0.019$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -128,29 +138,37 @@ unweighted three-seed run (v3). Right: subject-level paired bootstrap for v3 unw
 \label{fig:distill}
 \end{figure}
 
-\paragraph{Subject-level analysis.} For the unweighted three-seed run, the subject-level paired
-bootstrap gives mean KD$-$CE $=+0.045$, 95\% CI $[0.020,+0.069]$; KD is better for 15 of 20 subjects, and
-all three seed means are positive. Fold-level paired tests agree: unweighted $t=4.07$, $p=0.0011$;
-quadratic $t=0.49$, $p=0.63$. For the quadratic runs, the corresponding tests were not significant (v1
-$t=1.87$, $p=0.136$; v2 $t=-0.77$, $p=0.483$).
+\paragraph{Inference units.} The three seeds are not independent: they reuse the same five folds and the
+same 20 subjects. We therefore average the three seeds within each fold before the fold-level test
+($n=5$) and within each subject before the subject-level test ($n=20$); the paired bootstrap resamples
+the 20 subjects with all their seed rows. The uncorrected test over 15 seed--fold rows would give
+$p=0.001$, which we do not use. With the correct units, v3 unweighted is $t=3.60$, $p=0.023$ at the fold
+level and $t=2.75$, $p=0.013$ at the subject level; quadratic is $t=0.39$, $p=0.72$ and $t=-0.10$,
+$p=0.92$. For the quadratic runs, fold-level tests were not significant (v1 $t=1.87$, $p=0.136$; v2
+$t=-0.77$, $p=0.483$).
+
+\paragraph{Teacher versus student.} In v3 the KD student (0.785) is slightly above its teacher (0.767) on
+unweighted $\kappa$, and in the control the two are essentially equal (0.776 vs 0.775). This conflicts
+with a simple knowledge-transfer reading: the teacher's second channel does not reliably make it better
+than the student on the balanced metric. A plausible explanation is that soft labels act as a
+regulariser, similar to label smoothing, rather than transferring information the student lacks. We did
+not run a self-distillation or explicit label-smoothing control, so this remains a hypothesis; what the
+data support is a KD-over-CE difference, not a teacher-superiority mechanism.
 
 \paragraph{Why the metric matters.} Unweighted $\kappa$ gives every stage equal weight, so gains on the
 rare and hard classes (N1, REM) count as much as gains on Wake and N2; quadratic-weighted $\kappa$ is
-dominated by the frequent classes and penalises distance along the ordinal scale. The pattern is
-therefore consistent with KD acting as a regulariser for rare-class decisions rather than improving
-ordinal accuracy. We did not save per-class predictions for v3, so this mechanism is an interpretation,
-not a measured decomposition.
+dominated by the frequent classes and penalises distance along the ordinal scale. We did not save
+per-class predictions for v3, so this mechanism is an interpretation, not a measured decomposition.
 
 \paragraph{Control for the selection criterion.} The v3 run changed two things relative to v2: it logged
 unweighted $\kappa$ and it selected early stopping on unweighted $\kappa$. To separate evaluation metric
 from selection criterion, we reran the study with \emph{quadratic} selection (seed 42) and logged both
 metrics. The unweighted gain persists: subject-level $\Delta\kappa=+0.055$ (95\% CI $[0.008, 0.102]$;
-13/20 subjects; fold-level $+0.058$, $t=2.13$, $p=0.10$), while quadratic-weighted $\kappa$ remains
-non-significant ($+0.019$, $p=0.38$; 9/20 subjects). The conclusion is therefore driven by the
-\emph{evaluation metric}, not by the selection criterion: KD improves balanced (unweighted) stage
-performance, with no demonstrated ordinal-weighted gain. The control is one seed and the subject CI
-barely excludes zero, so the effect size remains approximate; the three-seed v3 run gives the more
-precise estimate ($+0.045$, CI $[0.020, 0.069]$).
+$t=2.21$, $p=0.040$; 13/20 subjects) and fold-level $+0.058$ ($t=2.13$, $p=0.10$, $n=5$), while
+quadratic-weighted $\kappa$ remains non-significant ($+0.019$ subject, $p=0.37$, 9/20; $+0.024$ fold,
+$p=0.38$). The conclusion is therefore driven by the \emph{evaluation metric}, not by the selection
+criterion. The control is one seed and its subject CI barely excludes zero; the three-seed v3 run is the
+more precise estimate.
 
 \subsection{Study 3: corruption robustness}
 Table~\ref{tab:robust} and Figure~\ref{fig:robust} summarise the robustness experiments. With mild
@@ -158,11 +176,11 @@ augmentation (v2), clean accuracy is within noise ($0.712$ vs $0.715$) and the m
 fixed: $\kappa$ rises from $0.426$ to $0.675$. At higher noise the model remains weak ($0.336$ vs
 $0.228$), and gain loss is not rescued ($0.528$ vs $0.453$). The strong configuration (v3) passes
 \textbf{5 of 9 pre-specified thresholds} (noise 0.25, dropout, contact 2\,s, contact 5\,s, drift) and
-fails four (clean, noise 0.50, gain, motion). Its clean $\kappa$ drops from $0.714$ to $0.676$
+fails four (clean, noise 0.50, gain, motion). Its clean $\kappa$ drops from $0.715$ to $0.676$
 ($-0.039$), which is the same order as the 0.034 run-to-run swing, so we call this \emph{suggestive}
 rather than established. Contact loss was never the weak point: the clean model retains $0.70$ at 2\,s
-and $0.67$ at 5\,s of zeroed signal. The 50\,Hz condition produced identical predictions to clean in all
-folds and is omitted from the threshold count as uninformative.
+and $0.67$ at 5\,s of zeroed signal. The 50\,Hz condition produced identical predictions to clean in all folds in v2 and v3 and is omitted
+from the threshold count as uninformative; the v3 row is shown in Table~\ref{tab:robust} for completeness, while the v2 column leaves it as ``--'' because it was not logged separately.
 
 \begin{table}[t]
 \centering

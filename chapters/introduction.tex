@@ -36,13 +36,14 @@ electrode?} We answer both, and one answer is negative.
   unweighted $\kappa=0.728\pm0.049$, macro-F1 $0.700\pm0.034$ and ECE $0.009$ on the reported fold.
   Quadratic-weighted $\kappa$ is $0.821\pm0.069$. We report both and take unweighted $\kappa$ as the
   primary metric.
-  \item \textbf{A metric-dependent distillation result.} Quadratic-weighted selection and evaluation
-  showed no reliable gain: a first-run fold-level $+0.034$\,$\kappa$ did not replicate ($-0.012$;
-  subject-level $-0.016$, 95\% CI $[-0.056, 0.019]$). With unweighted selection, a three-seed rerun
-  improved unweighted $\kappa$ by $+0.045$ (95\% CI $[0.020, 0.069]$; 15/20 subjects, all seeds
-  positive), while quadratic-weighted $\kappa$ was unchanged ($+0.005$). A quadratic-selection control
-  reproduced the unweighted gain ($+0.055$) but not a quadratic gain ($+0.019$). The evaluation metric,
-  not the presence or absence of distillation, decides the answer.
+  \item \textbf{An exploratory, metric-dependent distillation result.} Quadratic-weighted
+  evaluation showed no reliable gain: a first-run fold-level $+0.034$ did not replicate ($-0.012$;
+  subject-level $-0.016$, 95\% CI $[-0.056, 0.019]$). A post-hoc unweighted rerun with three seeds
+  showed a KD-over-CE gain of $+0.045$ (95\% CI $[0.020, 0.069]$; 15/20 subjects; five seed-averaged
+  folds, $p=0.023$) with no quadratic gain ($+0.005$, $p=0.72$). A quadratic-selection control
+  reproduced the unweighted gain ($+0.055$) but not a quadratic gain. Because the metric was chosen
+  after the null, the positive result is exploratory; the relative ranking, not the mechanism, is what
+  we can defend.
   \item \textbf{A corruption map with pre-specified thresholds.} Mild augmentation fixes the mild-noise
   regime ($\kappa$ 0.426$\to$0.675) without a reliable clean-accuracy change. Strong augmentation passes
   5 of 9 pre-specified thresholds, lowers clean $\kappa$ suggestively (0.714$\to$0.676) and degrades

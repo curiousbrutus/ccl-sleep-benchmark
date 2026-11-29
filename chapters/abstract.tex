@@ -1,27 +1,16 @@
 \begin{abstract}
-Single-channel sleep staging is the enabling technology for consumer wearables, yet the field's
-evidence is fragmented: datasets differ in montage and reference, splits often leak subjects across
-train and test, and claims about foundation models and teacher--student distillation are seldom tested
-under matched conditions. We present a leakage-controlled benchmark protocol on the public Sleep-EDF
-corpus: one forehead channel (Fpz-Cz), 30\,s epochs, five stages, 20 subjects, and subject-wise
-five-fold cross-validation, with no wake trimming. A compact EEGNet with 4{,}789 parameters reaches an
-unweighted Cohen's $\kappa$ of $0.728\pm0.049$ (quadratic-weighted $0.821\pm0.069$; macro-F1
-$0.700\pm0.034$; accuracy $0.852\pm0.025$), with an expected calibration error of 0.009 on the reported
-fold; quantization-aware training shrinks the serialized model to 0.015\,MB at a cost of about
-0.02\,$\kappa$. Distillation from a two-channel teacher was metric-dependent. Under quadratic-weighted selection and
-evaluation, a first-run fold-level gain ($+0.034$\,$\kappa$) did not replicate ($-0.012$; subject-level
-$-0.016$, 95\% CI $[-0.056, 0.019]$). Under unweighted selection, a three-seed rerun improved unweighted
-$\kappa$ by $+0.045$ (95\% CI $[0.020, 0.069]$; KD better in 15/20 subjects, all three seeds positive),
-while quadratic-weighted $\kappa$ was unchanged ($+0.005$, $p=0.63$). A quadratic-selection control reproduced the unweighted gain ($+0.055$, 95\% CI $[0.008, 0.102]$;
-13/20 subjects) while quadratic-weighted $\kappa$ remained non-significant ($+0.019$, $p=0.38$). We
-therefore report a metric-dependent effect: distillation helps balanced stage performance, not
-ordinal-weighted accuracy.
-Finally, we map corruption robustness: mild augmentation raises $\kappa$ under mild noise from 0.426 to
-0.675 without a reliable clean-accuracy change, whereas strong augmentation passes 5 of 9
-pre-specified thresholds, lowers clean $\kappa$ suggestively (0.714$\to$0.676), and degrades motion
-robustness most (0.622$\to$0.481). The clean-trained model fails worst on severe noise and gain loss, and
-the clean model passes the 0.60 motion threshold; motion gating with an inertial sensor is a hypothesis
-for future work, not a finding. We will release the derived tables, notebooks and figure scripts, and
-argue that leakage-controlled small-model baselines are a more reliable foundation for wearable EEG than
-unverified scale claims.
+Single-channel sleep staging enables consumer wearables, but the evidence is fragmented by subject
+leakage, unmatched protocols and rarely tested claims. We present a leakage-controlled protocol on
+Sleep-EDF (Fpz-Cz, 30\,s epochs, five stages, 20 subjects, subject-wise five-fold, no wake trimming).
+A 4{,}789-parameter EEGNet reaches unweighted Cohen's $\kappa$ of $0.728\pm0.049$ (quadratic-weighted
+$0.821\pm0.069$; macro-F1 $0.700\pm0.034$; ECE $0.009$ on the reported fold) and quantizes to a
+0.015\,MB serialized INT8 model at a cost of about 0.02\,$\kappa$. In an \emph{exploratory} distillation
+study, quadratic-weighted evaluation showed no reliable gain, while unweighted evaluation showed a
+KD-over-CE gain in a three-seed rerun ($+0.045$; 95\% CI $[0.020,0.069]$; 15/20 subjects; five
+seed-averaged folds, $p=0.023$) with no quadratic-weighted gain ($+0.005$, $p=0.72$); a
+quadratic-selection control reproduced the unweighted gain ($+0.055$) but not the quadratic one. The
+metric switch was post hoc, so this is hypothesis-generating, not confirmatory. Robustness: strong
+augmentation passes 5 of 9 pre-specified thresholds, suggestively lowers clean $\kappa$
+($0.715\to0.676$) and lowers motion $\kappa$ most ($0.622\to0.481$); the clean model passes the motion
+threshold and fails worst on severe noise and gain loss. We will release derived tables and code.
 \end{abstract}

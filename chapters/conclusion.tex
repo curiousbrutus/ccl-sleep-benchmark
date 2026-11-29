@@ -4,11 +4,13 @@ We built a leakage-controlled, single-channel sleep-staging protocol and used it
 wearable neurotechnology routinely makes. The first claim --- that a small model cannot be competitive
 --- is false: a 4{,}789-parameter EEGNet reaches unweighted $\kappa=0.728$ with a 0.015\,MB INT8
 serialized footprint and ECE 0.009 on the reported fold under subject-wise evaluation. The second claim
---- that teacher--student distillation improves a one-channel student --- is metric-dependent: under
-quadratic-weighted evaluation it does not replicate, but under unweighted evaluation it does --- a
-three-seed rerun gives $+0.045$ and a quadratic-selection control gives $+0.055$, while
-quadratic-weighted $\kappa$ is unchanged in both. The teacher's advantage most plausibly reflects the second channel it sees, but that remains
-an interpretation. The third experiment maps
+--- that teacher--student distillation improves a one-channel student --- is exploratory and
+metric-dependent: under quadratic-weighted evaluation it does not replicate, while a post-hoc
+unweighted rerun gives $+0.045$ and a quadratic-selection control gives $+0.055$, with no
+quadratic-weighted change in either. Two results caution against a transfer explanation: the KD
+student slightly exceeds its teacher on the unweighted metric, and a label-smoothing or
+self-distillation control was not run, so the effect is more consistent with soft-label regularisation
+than with information transfer. The third experiment maps
 the failure surface: mild augmentation fixes noise robustness at no reliable clean cost, strong
 augmentation is suggestive but not established as harmful, and it lowers motion robustness most, while
 the clean model itself fails worst on severe noise and gain loss.

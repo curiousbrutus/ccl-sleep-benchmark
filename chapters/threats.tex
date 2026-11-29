@@ -8,19 +8,21 @@ relative to trimmed-protocol studies, and performance on older, clinical or slee
 is unknown. Only one night per subject is used, so night-to-night variability is not assessed.
 
 \paragraph{Single-fold and single-seed analyses.} Per-class F1, the confusion matrix, ECE and QAT are
-reported on fold 4, the best-performing fold, and are therefore optimistic. The baseline is a single
-model with a single seed; it has no error bars beyond the fold spread, and no second architecture or
-linear baseline is compared. The distillation study has three seeds, but the robustness study does not;
+reported on fold 4, the best-performing fold, and are therefore optimistic. The headline baseline is a single model with a single seed and quadratic early stopping; the
+three-seed, unweighted-selected CE student in Study~2 (0.738--0.740) is the like-for-like comparator and
+is reported side by side, but the headline itself is not from that protocol. A second, feature-based
+baseline (band-power + Hjorth logistic regression) is included, but no neural alternative or foundation
+model is. The distillation study has three seeds, but the robustness study does not;
 the 0.039 clean-accuracy drop under strong augmentation is the same order as the observed run-to-run
 swing and is not established as an effect.
 
-\paragraph{Distillation.} The v1/v2 runs used quadratic-weighted selection and logged only quadratic
-$\kappa$; the three-seed v3 run logs both metrics but selected on unweighted $\kappa$; the control run
-selected on quadratic $\kappa$ and logged both. The unweighted gain is present under both selection
-criteria, which isolates the evaluation metric as the deciding factor, but the control is one seed and its
-subject-level CI barely excludes zero. The effect is metric-dependent: quadratic-weighted $\kappa$ is
-unchanged, and the per-class mechanism (rare-class regularisation) is inferred rather than measured.
-One dataset, three seeds plus one control and no cross-dataset replication remain.
+\paragraph{Distillation.} The positive unweighted result was added after the original quadratic null,
+so it is exploratory and not pre-registered; the metric, not the presence of distillation, decides the
+answer. The statistical unit is the fold ($n=5$, after averaging seeds) or the subject ($n=20$), never
+the 15 seed--fold rows; the bootstrap resamples subjects. The KD student slightly exceeds its teacher on
+unweighted $\kappa$, which is inconsistent with simple knowledge transfer and consistent with soft-label
+regularisation, but we did not run a label-smoothing or self-distillation control. The control run is one
+seed and its subject CI barely excludes zero. One dataset and no cross-dataset replication remain.
 
 \paragraph{Corruption simulation.} Contact loss, gain drift and motion were simulated, not measured on
 hardware. The motion condition is a 1.2\,Hz burst, a crude proxy for real head movement; the dropout

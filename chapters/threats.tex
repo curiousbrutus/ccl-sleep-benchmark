@@ -3,20 +3,30 @@
 \paragraph{Data and montage.} The benchmark uses Sleep-EDF, 20 subjects, and a gel Fpz-Cz channel. This
 is not a dry forehead electrode: electrode--skin impedance, contact stability and noise are different, so
 the absolute $\kappa$ is an upper bound for a wearable, not an estimate of it. The subset is
-Wake-dominated and drawn from a specific cohort; performance on older, clinical or sleep-disordered
-populations is unknown.
+Wake-dominated (68.5\%), drawn from a specific cohort, and not wake-trimmed; accuracy is therefore inflated
+relative to trimmed-protocol studies, and performance on older, clinical or sleep-disordered populations
+is unknown. Only one night per subject is used, so night-to-night variability is not assessed.
 
-\paragraph{Simulated corruptions.} Contact loss, gain drift and motion were simulated, not measured on
-hardware. The motion condition is a 1.2\,Hz burst, which is a crude proxy for real head movement; the
-dropout and 50\,Hz conditions were too mild to discriminate between arms. The v2 and v3 augmentation
-configurations differ in both the corruption set and the training schedule, so their comparison is
-indicative rather than a controlled ablation.
+\paragraph{Single-fold and single-seed analyses.} Per-class F1, the confusion matrix, ECE and QAT are
+reported on fold 4, the best-performing fold, and are therefore optimistic. The baseline is a single
+model with a single seed; it has no error bars beyond the fold spread, and no second architecture or
+linear baseline is compared. The distillation study has three seeds, but the robustness study does not;
+the 0.039 clean-accuracy drop under strong augmentation is the same order as the observed run-to-run
+swing and is not established as an effect.
 
-\paragraph{Distillation.} Two runs on one dataset with one seed each are enough to show a null result but
-not to estimate its variance precisely. The v1 and v2 runs differ slightly in training nondeterminism
-(early stopping, worker order), which is exactly the variance we report. A multi-seed study and a
-cross-dataset replication would be needed before claiming that distillation never helps; our claim is
-narrower --- it did not help here, under this protocol, beyond run variance.
+\paragraph{Distillation.} The v1/v2 runs used quadratic-weighted selection and logged only quadratic
+$\kappa$; the three-seed v3 run logs both metrics but selected on unweighted $\kappa$; the control run
+selected on quadratic $\kappa$ and logged both. The unweighted gain is present under both selection
+criteria, which isolates the evaluation metric as the deciding factor, but the control is one seed and its
+subject-level CI barely excludes zero. The effect is metric-dependent: quadratic-weighted $\kappa$ is
+unchanged, and the per-class mechanism (rare-class regularisation) is inferred rather than measured.
+One dataset, three seeds plus one control and no cross-dataset replication remain.
+
+\paragraph{Corruption simulation.} Contact loss, gain drift and motion were simulated, not measured on
+hardware. The motion condition is a 1.2\,Hz burst, a crude proxy for real head movement; the dropout
+condition is too mild to discriminate between arms; the 50\,Hz condition is uninformative because the
+front-end convolution suppresses it. The v2 and v3 configurations differ in both the corruption set and
+the training schedule, so their comparison is indicative rather than a controlled ablation.
 
 \paragraph{Foundation models.} We did not evaluate LaBraM, CBraMod, BIOT or SleepFM. Their reported gains
 are therefore neither confirmed nor refuted by this work; we only argue that small-model baselines must
@@ -24,14 +34,11 @@ be reported under the same leakage controls before scale is credited.
 
 \paragraph{Statistics.} With five folds, fold-level $p$-values are fragile and window-level tests treat
 autocorrelated epochs as independent. We rely on effect sizes, per-subject distributions and a
-subject-level bootstrap for the one confirmatory test. The robustness thresholds were pre-registered, but
-they are engineering targets, not population parameters.
-
-\paragraph{Device pilot excluded.} An \emph{n}=1 alpha-reactivity session on a consumer forehead device was
-recorded during this work but is deliberately not reported here: it is not connected to the staging
-pipeline, it has no ethics approval for a study, and a single subject cannot support a device claim. It
-motivates the future work below rather than a result.
+subject-level bootstrap for the confirmatory test. The robustness thresholds were pre-specified in the
+analysis code, but no external registry exists and they are engineering targets, not population
+parameters.
 
 \paragraph{Clinical claims.} Nothing in this paper is diagnostic. Sleep staging from one channel is a
 measurement task; sleep apnea, for example, requires airflow, respiratory effort and oximetry, and
-clinical use requires regulatory clearance and independent validation.
+clinical use requires regulatory clearance and independent validation. No new human recordings were made
+for this study; a consumer-device pilot is outside scope and is not reported here.

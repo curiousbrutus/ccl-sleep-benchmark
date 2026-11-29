@@ -76,32 +76,39 @@ for i, v in enumerate(counts):
 save(fig, "fig2_baseline")
 
 # ---------------- Fig 3: distillation ----------------
-d2 = pd.read_csv(ML / "results/results_distill/distill_folds.csv")
-sub = pd.read_csv(ML / "results/results_distill/distill_subjects.csv")
-v1_delta = np.array([0.0126, 0.0691, -0.0259, 0.0663, 0.0454])          # v1 fold-level (documented)
-v2_delta = (d2["student_kd_kappa"] - d2["student_ce_kappa"]).to_numpy()
-d_sub = (sub["kd_kappa"] - sub["ce_kappa"]).to_numpy()
+v3 = pd.read_csv(ML / "results/results_distill/distill_folds.csv")
+sub3 = pd.read_csv(ML / "results/results_distill/distill_subjects.csv")
+v1_delta = np.array([0.0126, 0.0691, -0.0259, 0.0663, 0.0454])          # v1 fold-level quadratic (documented)
+v2_delta = np.array([0.0126, 0.0130, 0.0016, -0.0716, -0.0166])         # v2 fold-level quadratic (documented)
+v3["d_u"] = v3["kd_kappa_u"] - v3["ce_kappa_u"]
+v3_fold = v3.groupby("fold").d_u.mean().reindex(range(5)).to_numpy()
+sub3["d_u"] = sub3["kd_kappa_u"] - sub3["ce_kappa_u"]
+subs = sub3["subject"].unique()
 rng = np.random.default_rng(42)
-boot = np.array([rng.choice(d_sub, size=len(d_sub), replace=True).mean() for _ in range(20000)])
-ci = np.percentile(boot, [2.5, 97.5])
+boot = []
+for _ in range(20000):
+    pick = rng.choice(subs, size=len(subs), replace=True)
+    boot.append(sub3[sub3.subject.isin(pick)].d_u.mean())
+boot = np.array(boot); ci = np.percentile(boot, [2.5, 97.5]); d_u = sub3["d_u"].to_numpy()
 fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.5))
 ax = axs[0]
-x = np.arange(5); w = 0.38
-ax.bar(x - w/2, v1_delta, w, color=GREY, label="v1 (fold-level)")
-ax.bar(x + w/2, v2_delta, w, color=ORANGE, label="v2 (fold-level)")
+x = np.arange(5); w = 0.27
+ax.bar(x - w, v1_delta, w, color=GREY, label="v1 quad. (seed 42)")
+ax.bar(x, v2_delta, w, color=ORANGE, label="v2 quad. (seed 42)")
+ax.bar(x + w, v3_fold, w, color=BLUE, label="v3 unweighted (3 seeds)")
 ax.axhline(0, color="black", lw=0.8)
 ax.set_xticks(x); ax.set_xticklabels([f"F{i}" for i in range(5)])
 ax.set_ylabel("κ(KD) − κ(CE)"); ax.set_title("Distillation effect per fold")
-ax.set_ylim(-0.09, 0.10)
-ax.legend(frameon=False, loc="upper center", ncol=2, fontsize=6.0)
+ax.set_ylim(-0.10, 0.16)
+ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=3, fontsize=5.3)
 ax = axs[1]
 ax.hist(boot, bins=60, color=SKY, alpha=0.85)
 ax.axvline(0, color="black", lw=1.0)
-ax.axvline(d_sub.mean(), color=VERM, lw=1.2, label=f"mean {d_sub.mean():.3f}")
+ax.axvline(d_u.mean(), color=VERM, lw=1.2, label=f"mean {d_u.mean():+.3f}")
 ax.axvline(ci[0], color=GREY, ls="--", lw=0.8); ax.axvline(ci[1], color=GREY, ls="--", lw=0.8,
-                                                          label=f"95% CI [{ci[0]:.3f}, {ci[1]:.3f}]")
-ax.set_xlabel("subject-level mean Δκ (KD − CE)"); ax.set_ylabel("bootstrap count")
-ax.set_title("Subject-level paired bootstrap (n=20)")
+                                                          label=f"95% CI [{ci[0]:+.3f}, {ci[1]:+.3f}]")
+ax.set_xlabel("subject-level mean Δκ unweighted (KD − CE)"); ax.set_ylabel("bootstrap count")
+ax.set_title("v3 subject-level bootstrap (20 subjects, 3 seeds)")
 ax.legend(frameon=False, fontsize=6)
 save(fig, "fig3_distillation")
 

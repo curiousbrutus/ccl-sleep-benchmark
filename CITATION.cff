@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this benchmark, please cite it as below."
-title: "A Leakage-Controlled Single-Channel Sleep-Staging Benchmark: Small Models, Null Distillation, and Corruption Robustness for Wearable EEG"
+title: "A Leakage-Controlled Single-Channel Sleep-Staging Baseline: Small Models, Metric-Dependent Distillation, and Corruption Robustness for Wearable EEG"
 type: article
 authors:
   - family-names: "Güven"

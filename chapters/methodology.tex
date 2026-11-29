@@ -9,20 +9,26 @@ deployment metrics. The same folds are reused for the distillation and robustnes
 \label{fig:pipeline}
 \end{figure}
 
-
 \subsection{Data}
 We use the Sleep-EDF Expanded corpus (PhysioNet, ODC-BY) \citep{kemp2000,goldberger2000}, specifically
 the 20 age-subset recordings that provide the forehead channel \texttt{EEG Fpz-Cz}. Fpz-Cz is the closest
-standard derivation to a forehead dry electrode. Signals are resampled to 100\,Hz, band-pass filtered
-(0.5--30\,Hz) and notched at 50\,Hz. Wake (W), N1, N2, N3 (stages 3 and 4 merged) and REM are scored at
-30\,s resolution following the AASM rules \citep{berry2023aasm}. Because the hypnogram is stored as variable-duration segments, we tile the scored
-window into contiguous 30\,s epochs and assign each epoch the stage of the segment covering its midpoint.
-This yields \textbf{54{,}587 epochs from 20 subjects}; the class distribution is strongly imbalanced
-(Table~\ref{tab:classes}).
+standard derivation to a forehead dry electrode. The recordings are natively sampled at 100\,Hz; we
+band-pass filter 0.5--30\,Hz. No separate 50\,Hz notch is applied: the low-pass edge already removes the
+mains component, and the analysis notebooks contain no notch stage. Hypnograms are R\&K-scored
+\citep{rechtschaffen1968}; we merge S3 and S4 into N3 and otherwise use the five-class target taxonomy
+(W, N1, N2, N3, REM) of the AASM manual \citep{berry2023aasm}.
+
+Because the hypnogram is stored as variable-duration segments, we tile the scored window into contiguous
+30\,s epochs and assign each epoch the stage of the segment covering its midpoint. This yields
+\textbf{54{,}587 epochs from 20 subjects, one recorded night per subject} (anonymous indices 0--19).
+\textbf{We do not trim wake} before or after sleep; the Wake share is therefore higher than in
+trimmed-protocol studies (Table~\ref{tab:classes}), and absolute accuracy is correspondingly inflated
+relative to those protocols. All arms use the same untrimmed protocol, so comparisons within this paper
+are unaffected, but cross-paper comparisons must account for it.
 
 \begin{table}[t]
 \centering
-\caption{Epoch-level class distribution of the benchmark.}
+\caption{Epoch-level class distribution of the benchmark (no wake trimming).}
 \label{tab:classes}
 \begin{tabular}{lrrrrr}
 \toprule
@@ -34,31 +40,38 @@ Share (\%) & 68.5 & 2.3 & 16.9 & 5.5 & 6.9 \\
 \end{tabular}
 \end{table}
 
-\subsection{Splits and preprocessing}
+\subsection{Splits}
 We use subject-wise five-fold cross-validation: no subject appears in both training and test. Within each
-fold, two training subjects are held out for early stopping. Normalisation statistics (mean, standard
-deviation) are computed on the training partition only and applied to validation and test. Class weights
-are computed on the training partition and passed to the cross-entropy loss. No test data are used for
-model or epoch selection. Epochs are 30\,s (3{,}000 samples at 100\,Hz).
+fold, two training subjects are held out for early stopping. The fold assignment is deterministic and
+listed in Appendix~\ref{app:folds}. Normalisation statistics (mean, standard deviation) are computed on
+the training partition only and applied to validation and test. Class weights are computed on the
+training partition and passed to the cross-entropy loss. No test data are used for model or epoch
+selection. Epochs are 30\,s (3{,}000 samples at 100\,Hz).
 
 \subsection{Model and training}
 The model is EEGNet-8,2 \citep{lawhern2018}, a compact depthwise-separable convolutional network with
-\textbf{4{,}789 parameters}. It is trained with AdamW \citep{kingma2015adam} (learning rate
-$10^{-3}$, weight decay $10^{-4}$), batch size 128, at most 40 epochs, early stopping on validation
-quadratic-weighted $\kappa$ with patience 8, on a single T4 GPU. All models use the same data, folds and
-training budget; only the arm varies.
+\textbf{4{,}789 parameters}. It is a standard small-model choice for EEG and was not tuned on the test
+folds. It is trained with AdamW \citep{loshchilov2019adamw} (learning rate $10^{-3}$, weight decay
+$10^{-4}$), batch size 128, at most 40 epochs, early stopping on validation quadratic-weighted $\kappa$
+with patience 8, on a single T4 GPU. Early stopping uses quadratic-weighted $\kappa$ as a training-time
+signal; all reported test metrics are unweighted $\kappa$ (primary) and quadratic-weighted $\kappa$
+(secondary). This mismatch is a limitation, but validation and test partitions are disjoint, so it does
+not leak test data. The baseline is one seed; the distillation study uses three seeds (Section~\ref{sec:distill}).
 
 \subsection{Metrics}
-We report quadratic-weighted Cohen's $\kappa$ \citep{cohen1960} (the common sleep-staging metric) and \textbf{unweighted}
-$\kappa$, which we recommend for cross-paper comparison. We also report macro-F1, accuracy, per-class F1,
-per-subject $\kappa$, and expected calibration error (ECE, 10 bins). The primary comparison is
-unweighted $\kappa$; quadratic-weighted values are reported alongside for continuity with the literature.
+We report unweighted Cohen's $\kappa$ \citep{cohen1960} as the primary metric, because it is the
+conventional agreement measure and is directly comparable across studies; quadratic-weighted $\kappa$ is
+reported as a secondary, ordinal-sensitive measure. We also report macro-F1, accuracy, per-class F1,
+per-subject $\kappa$, and expected calibration error (ECE, 10 bins). A majority-class (Wake) predictor is
+included as a trivial reference (accuracy 0.685, macro-F1 0.163, $\kappa=0$ by construction).
 
 \subsection{Quantization-aware training}
 To estimate deployment cost, we apply FX graph-mode quantization-aware training (QAT, \texttt{fbgemm}
-backend): the trained model is prepared for QAT, fine-tuned for three epochs on CPU with the training
-loss, converted to INT8, and evaluated on the same test fold. We report model size and the accuracy
-delta relative to FP32.
+backend): the trained fold-4 model is prepared for QAT, fine-tuned for three epochs on CPU, converted to
+INT8, and evaluated on the same test fold. We report serialized model size and the accuracy delta
+relative to FP32. The 4{,}789 INT8 weights alone are about 4.8\,KB; the 0.015\,MB figure is the
+serialized state including batch-norm parameters and quantization scales/zero-points. QAT is run on
+fold 4 only, and we treat it as a deployment illustration rather than a five-fold result.
 
 \subsection{Distillation design}
 The teacher is the same EEGNet architecture with two input channels (Fpz-Cz and Pz-Oz; 4{,}805
@@ -69,20 +82,26 @@ labels, and (ii) a distilled student trained with a combined loss
 + (1-\alpha)\,\mathrm{CE}(z_s, y),
 \end{equation}
 with temperature $T=4$ and $\alpha=0.7$. Teacher and students share folds, preprocessing and training
-budget. The paired comparison is student-KD minus student-CE, evaluated both per fold and per subject.
+budget. The paired comparison is student-KD minus student-CE, evaluated per fold with unweighted and
+quadratic-weighted $\kappa$, and per subject with unweighted $\kappa$. The confirmatory run repeats the
+entire five-fold study for seeds 42, 43 and 44; early stopping selects on validation unweighted $\kappa$.
 
-\subsection{Corruption suite and pre-registered thresholds}
-We evaluate both clean-trained and augmented-trained models on six (v2) and nine (v3) corruption
-conditions: additive Gaussian noise at two levels, gain loss ($-40\%$), short dropout (5\% of the epoch),
-2\,s and 5\,s contact loss (contiguous zeroed segments), slow gain drift (linear ramp $0.6\to1.0$),
-motion-like 1.2\,Hz bursts, and 50\,Hz leakage. Augmentation is applied on the fly to training batches
-only. The mild (v2) configuration uses noise, gain and short dropout; the strong (v3) configuration adds
-contact loss, drift and motion. \textbf{Thresholds were fixed before each run} (Table~\ref{tab:thresh});
-they were not adjusted after seeing results.
+\subsection{Corruption suite and pre-specified thresholds}
+We evaluate clean-trained and augmented-trained models on two condition sets. The mild configuration
+(v2) has \textbf{six conditions}: clean plus five corruptions (Gaussian noise at 0.25 and 0.50, gain
+$-40\%$, 5\% dropout, and 50\,Hz leakage). The strong configuration (v3) has \textbf{ten conditions}:
+clean plus nine corruptions (adds 2\,s and 5\,s contact loss, slow gain drift, and 1.2\,Hz motion
+bursts). Contact loss zeroes a contiguous segment; drift multiplies by a linear ramp $0.6\to1.0$; motion
+adds a 1.2\,Hz sine burst. Augmentation is applied on the fly to training batches only. The 50\,Hz
+condition produced predictions identical to clean in every fold and is reported as \textbf{uninformative}
+rather than as a robustness result. \textbf{Thresholds were written into the analysis code before each
+run} (Table~\ref{tab:thresh}) and were not adjusted after seeing results. No external registry was
+created; we therefore call them \emph{pre-specified}.
 
 \begin{table}[t]
 \centering
-\caption{Pre-registered robustness thresholds (unweighted $\kappa$, augmented model).}
+\caption{Pre-specified robustness thresholds (unweighted $\kappa$, augmented model). Dropout is
+included for completeness but is too mild to be informative.}
 \label{tab:thresh}
 \begin{tabular}{lc}
 \toprule
@@ -102,14 +121,15 @@ motion 1.2\,Hz & 0.60 \\
 \end{table}
 
 \subsection{Statistics}
-For distillation we report per-fold differences, a paired $t$-test on five folds and a permutation test.
-Because five folds are too few for a defensible subject-level claim, the confirmatory analysis is a
-\textbf{subject-level paired bootstrap}: each of the 20 test subjects contributes one KD$-$CE $\kappa$
-difference, and we resample subjects with replacement (20{,}000 resamples) \citep{efron1993bootstrap}. The distillation study was
-rerun once (``v1'' and ``v2'') to estimate run-to-run variance; both are reported. Robustness results are
-reported as means over folds with per-fold win counts; no $p$-values are attached to five-fold means.
+For distillation we report per-fold differences, a paired $t$-test on five folds and a permutation test;
+we also report the subject-level paired bootstrap, in which each of the 20 test subjects contributes one
+KD$-$CE difference and subjects are resampled with replacement (20{,}000 resamples)
+\citep{efron1993bootstrap}. Fold-level tests are underpowered with five folds, so the bootstrap is the
+confirmatory analysis. The first distillation run (v1) was logged with quadratic-weighted $\kappa$ only;
+the rerun (v2) and the three-seed study (v3) log both metrics. Robustness results are reported as means
+over folds with per-fold win counts; we do not attach $p$-values to five-fold means.
 
 \subsection{Implementation}
 All code uses Python 3.12, MNE-Python \citep{gramfort2013mne}, PyTorch \citep{paszke2019pytorch} and
-scikit-learn; training runs on Kaggle T4 GPUs. Seeds are fixed, but GPU nondeterminism and early stopping
-produce the run-to-run variance we quantify in Section~\ref{sec:distill}.
+scikit-learn; training runs on Kaggle T4 GPUs. Seeds are fixed per run, but GPU nondeterminism and early
+stopping produce run-to-run variance, which we quantify in Section~\ref{sec:distill}.

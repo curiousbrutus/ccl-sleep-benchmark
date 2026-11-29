@@ -8,8 +8,9 @@ leakage-controlled benchmark of single-channel sleep staging on Sleep-EDF, inclu
 
 1. a compact 4,789-parameter EEGNet reaches unweighted Cohen's κ = 0.728 ± 0.049 under subject-wise
    five-fold evaluation (quadratic-weighted κ = 0.821 ± 0.069);
-2. teacher→student distillation from a two-channel teacher did **not** improve the one-channel student
-   at the subject level (Δκ = −0.016, 95% CI [−0.056, 0.019]);
+2. distillation is metric-dependent: quadratic-weighted evaluation shows no reliable gain, but unweighted
+   KD−CE = +0.045 (95% CI [0.020, 0.069], 15/20 subjects, 3 seeds); a quadratic-selection control gives
+   +0.055 (CI [0.008, 0.102], 13/20), while quadratic κ stays null (+0.019, p=0.38);
 3. mild augmentation fixes mild-noise robustness (κ 0.426 → 0.675) without clean-accuracy loss, while
    strong augmentation costs clean accuracy and worsens motion robustness.
 
@@ -48,7 +49,7 @@ PDF is `main.pdf`.
 ```bibtex
 @misc{guven2026sleepbenchmark,
   author = {Güven, Eyyüb},
-  title  = {A Leakage-Controlled Single-Channel Sleep-Staging Benchmark: Small Models, Null Distillation, and Corruption Robustness for Wearable EEG},
+  title  = {A Leakage-Controlled Single-Channel Sleep-Staging Baseline: Small Models, Metric-Dependent Distillation, and Corruption Robustness for Wearable EEG},
   year   = {2026},
   note   = {Preprint, Cyber Cognition Lab},
   url    = {https://github.com/curiousbrutus/ccl-sleep-benchmark}

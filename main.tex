@@ -16,15 +16,15 @@
 \usepackage{caption}
 \captionsetup{font=small}
 
-\title{A Leakage-Controlled Single-Channel Sleep-Staging Benchmark:\\
-Small Models, Null Distillation, and Corruption Robustness for Wearable EEG}
+\title{A Leakage-Controlled Single-Channel Sleep-Staging Baseline:\\
+Small Models, Metric-Dependent Distillation, and Corruption Robustness for Wearable EEG}
 
 \author{%
   Eyy\"ub G\"uven\thanks{Cyber Cognition Lab, \c{C}orlu, T\"urkiye; MSc student, Nam{\i}k Kemal University.
   Correspondence: \texttt{eyyub.gvn@gmail.com}.}
 }
 
-\date{28 November 2026 \quad (preprint, not peer reviewed)}
+\date{28 November 2026, revised 29 November 2026 \quad (preprint, not peer reviewed)}
 
 \begin{document}
 \maketitle
@@ -37,6 +37,7 @@ Small Models, Null Distillation, and Corruption Robustness for Wearable EEG}
 \input{chapters/evaluation}
 \input{chapters/threats}
 \input{chapters/conclusion}
+\input{chapters/appendix}
 
 \section*{Acknowledgment}
 The author thanks Dr.\ Asl{\i} Aksoy G\"uneo{\u{g}}du for advice and support, and the open-source
@@ -45,7 +46,8 @@ maintainers of MNE-Python, PyTorch and scikit-learn. No external funding was rec
 \section*{Data and code availability}
 Sleep-EDF is public (PhysioNet, ODC-BY). All derived result tables, the analysis notebooks and the
 figure scripts are archived with this manuscript; the repository is private during review and will be
-made public with a DOI upon publication. No raw human recordings are redistributed.
+made public, with a DOI, upon publication. No raw human recordings are redistributed, and no new human
+recordings were collected for this study.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

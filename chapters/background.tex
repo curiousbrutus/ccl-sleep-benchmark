@@ -2,32 +2,38 @@
 
 \subsection{Single-channel sleep staging}
 The Sleep-EDF corpus \citep{kemp2000,goldberger2000} remains the standard public benchmark for
-single-channel staging. Deep models have improved on hand-crafted features: U-Sleep \citep{perslev2021}
-showed that a fully convolutional network can stage sleep at high temporal resolution across cohorts,
-and compact models such as DistillSleep \citep{park2025distillsleep} demonstrated that real-time,
-on-device staging is feasible with very small networks. Consumer devices have also been tested against
-polysomnography (PSG): a portable EEG headband achieved $\kappa=0.76$ against level-1 PSG but with a
-15\,min N3 bias and 16\% unusable nights \citep{lanthier2025muse}. The lesson is that a single headline
-$\kappa$ hides the failure modes that matter in deployment.
+single-channel staging. Its hypnograms were scored with the Rechtschaffen--Kales (R\&K) rules
+\citep{rechtschaffen1968}; modern work maps R\&K S3 and S4 to a single N3 class and otherwise follows the
+five-class taxonomy of the AASM manual \citep{berry2023aasm}. Deep models have improved on hand-crafted
+features: U-Sleep \citep{perslev2021} showed that a fully convolutional network can stage sleep at high
+temporal resolution across cohorts, and compact models such as DistillSleep
+\citep{park2025distillsleep} demonstrated real-time, on-device staging with a 109k-parameter student.
+
+Consumer devices have also been tested against polysomnography (PSG). A portable EEG headband achieved
+full-night $\kappa=0.76$ against level-1 PSG with 84\% of recordings of sufficient quality
+\citep{lanthier2025muse}; stage-specific agreement was weaker for N1 and stronger for N2, N3, REM and
+Wake. These numbers are not directly comparable to ours --- different device, scoring, and analysis
+protocol --- but they frame the target: a single-channel wearable should land in the same range as a
+purpose-built portable device, not merely beat a majority-class baseline.
 
 \subsection{Foundation models for EEG}
 Large pre-trained models now dominate EEG representation learning: LaBraM \citep{jiang2024labram},
 CBraMod \citep{wang2024cbramod} and BIOT \citep{yang2023biot} learn transferable representations from
-thousands of hours of EEG, and SleepFM \citep{thapa2026sleepfm} scales sleep modelling to 500k hours of
-PSG. These models are promising, but their advantage is usually measured on pooled, multi-dataset
-benchmarks rather than on the low-channel, dry-electrode regime of a wearable, and the gains over small
-supervised models are frequently within fold-to-fold variance. We do not evaluate foundation models here;
-we use the smallest credible supervised baseline and ask whether the two techniques most often proposed
-for wearables --- distillation and augmentation --- actually help under a matched protocol.
+thousands of hours of EEG, and SleepFM \citep{thapa2026sleepfm} scales sleep modelling to roughly 585k
+hours of PSG from about 65k participants. These models are promising, but their advantage is usually
+measured on pooled, multi-dataset benchmarks rather than on the low-channel, dry-electrode regime of a
+wearable, and the gains over small supervised models are frequently within fold-to-fold variance. We do
+not evaluate foundation models here; we use the smallest credible supervised baseline and ask whether the
+two techniques most often proposed for wearables --- distillation and augmentation --- actually help
+under a matched protocol.
 
 \subsection{Teacher--student distillation}
 Distillation transfers a large teacher's soft outputs to a smaller student. In sleep staging it is
-attractive because a multimodal or multi-channel teacher (e.g., PSG with airflow, effort and oximetry)
-is available at training time while the wearable sees one channel at inference. DistillSleep
-\citep{park2025distillsleep} reported a 109k-parameter student with competitive performance after
-quantization-aware training. The open question is not whether distillation can regularise, but whether
-it recovers information the student channel does not contain --- and whether any measured gain survives
-subject-level statistics.
+attractive because a multi-channel teacher is available at training time while the wearable sees one
+channel at inference. DistillSleep \citep{park2025distillsleep} reported a 109k-parameter student with
+competitive performance after quantization-aware training. The open question is not whether distillation
+can regularise, but whether it recovers information the student channel does not contain --- and whether
+any measured gain survives subject-level statistics and repeated runs.
 
 \subsection{Robustness and artifact handling}
 Dry electrodes face contact loss, motion, sweat and gain drift. Frontal EEG is additionally exposed to
@@ -35,11 +41,12 @@ eye blinks and facial muscle activity. Standard multichannel ICA is unavailable 
 channel, so practical pipelines rely on quality gating, conservative artifact flags and, increasingly,
 motion sensing: an inertial measurement unit (IMU) can gate epochs in which the head moved. We therefore
 test augmentation against a set of realistic corruptions, including long contact-loss gaps and motion-like
-low-frequency bursts, rather than Gaussian noise alone.
+low-frequency bursts, rather than Gaussian noise alone. Motion gating is not tested in this paper; it is
+the natural next experiment.
 
 \subsection{Leakage and evaluation}
 Subject-wise splitting is the minimum standard for claiming new-user generalisation; overlapping windows
 must stay in one partition, normalisation statistics must be fitted on training data only, and test data
-must not inform architecture selection. We follow these rules throughout, report per-subject
-distributions and effect sizes with confidence intervals, and pre-register the robustness thresholds
-before the corresponding run.
+must not inform architecture selection. We follow these rules throughout, report per-fold and per-subject
+distributions, and pre-specify the robustness thresholds in the analysis code before the corresponding
+run. No external registration was created, so we call them \emph{pre-specified}, not pre-registered.

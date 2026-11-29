@@ -1,24 +1,22 @@
 \section{Introduction}
 
-Sleep is the largest single application of consumer neurotechnology. A device that can stage sleep from
-one forehead electrode promises cheaper screening, longitudinal monitoring and closed-loop interventions,
-and the market already sells such devices. The scientific question is narrower than the marketing:
-\emph{how well can one low-cost channel stage sleep, and what does it take to prove it?}
+Sleep is one of the most commercially visible applications of consumer neurotechnology. A device that can
+stage sleep from one forehead electrode promises cheaper screening, longitudinal monitoring and
+closed-loop interventions, and the market already sells such devices. The scientific question is narrower
+than the marketing: \emph{how well can one low-cost channel stage sleep, and what does it take to prove
+it?}
 
 Three problems make the published evidence hard to compare. First, \textbf{leakage}. Sleep recordings
 are highly autocorrelated; random epoch splits put near-identical 30\,s windows into training and test
 and inflate accuracy. Subject-wise splits are the minimum defensible protocol, and they are not universal.
 Second, \textbf{unmatched conditions}. Studies differ in montage, reference, sampling rate, stage
-definitions and label quality, so a $\kappa$ from one pipeline cannot be transferred to another device.
-Third, \textbf{untested claims}. Foundation models and teacher--student distillation are often presented
-as the route to better low-channel performance, but their gains are rarely measured under matched,
-leakage-controlled conditions with subject-level statistics. The wider field shows why this matters: a
-pivotal 40\,Hz sensory-stimulation trial missed its primary endpoint in 2026 \citep{picower2026hope},
-while an at-home transcranial direct-current device received regulatory authorisation in the same period
-\citep{flow2025fda} --- the difference between a claim and evidence is the evaluation protocol.
+definitions, label quality and wake trimming, so a $\kappa$ from one pipeline cannot be transferred to
+another device. Third, \textbf{untested claims}. Foundation models and teacher--student distillation are
+often presented as the route to better low-channel performance, but their gains are rarely measured under
+matched, leakage-controlled conditions with subject-level statistics and repeated runs.
 
 This paper takes a deliberately conservative position: before scaling models, establish a trustworthy
-benchmark, then test the two claims that matter for a wearable --- \emph{does a bigger teacher help a
+protocol, then test the two claims that matter for a wearable --- \emph{does a two-channel teacher help a
 one-channel student?} and \emph{does augmentation make the model survive the corruptions of a dry
 electrode?} We answer both, and one answer is negative.
 
@@ -27,25 +25,31 @@ electrode?} We answer both, and one answer is negative.
   \item[RQ1] Under a subject-wise, leakage-controlled protocol, how well does a compact single-channel
   model stage sleep on a public benchmark?
   \item[RQ2] Does distillation from a two-channel teacher improve a one-channel student, when evaluated
-  at the subject level?
+  at the subject level and across seeds?
   \item[RQ3] Which simulated dry-electrode corruptions break the model, and does augmentation fix them?
 \end{description}
 
 \paragraph{Contributions.}
 \begin{enumerate}
-  \item \textbf{A leakage-controlled benchmark and a compact baseline.} On Sleep-EDF (20 subjects,
-  Fpz-Cz, five stages, subject-wise five-fold), a 4{,}789-parameter EEGNet reaches unweighted
-  $\kappa=0.728\pm0.049$, macro-F1 $0.700\pm0.034$ and ECE $0.009$. Weighted $\kappa$, the number usually
-  quoted in the sleep literature, is $0.821\pm0.069$; we report both and recommend the unweighted value
-  for cross-paper comparison.
-  \item \textbf{A null distillation result.} An apparent $+0.034$\,$\kappa$ at the fold level did not
-  replicate: a second run and a subject-level paired bootstrap gave $-0.016$ (95\% CI $[-0.056, 0.019]$).
-  We show that run-to-run variance alone exceeds the reported gain, and we close the distillation line for
-  the product.
-  \item \textbf{A corruption map with pre-registered thresholds.} Mild augmentation fixes the mild-noise
-  regime ($\kappa$ 0.426$\to$0.675) without clean-accuracy loss, while strong augmentation costs clean
-  performance and \emph{worsens} motion robustness. Motion is the limiting corruption; augmentation is the
-  wrong lever and IMU-gated artifact handling is the right one.
-  \item \textbf{Open artifacts and negative results.} Derived tables, notebooks, figure scripts and run
-  histories are archived so the nulls can be re-used rather than re-discovered.
+  \item \textbf{A leakage-controlled protocol and a compact baseline.} On Sleep-EDF (20 subjects,
+  Fpz-Cz, five stages, subject-wise five-fold, no wake trimming), a 4{,}789-parameter EEGNet reaches
+  unweighted $\kappa=0.728\pm0.049$, macro-F1 $0.700\pm0.034$ and ECE $0.009$ on the reported fold.
+  Quadratic-weighted $\kappa$ is $0.821\pm0.069$. We report both and take unweighted $\kappa$ as the
+  primary metric.
+  \item \textbf{A metric-dependent distillation result.} Quadratic-weighted selection and evaluation
+  showed no reliable gain: a first-run fold-level $+0.034$\,$\kappa$ did not replicate ($-0.012$;
+  subject-level $-0.016$, 95\% CI $[-0.056, 0.019]$). With unweighted selection, a three-seed rerun
+  improved unweighted $\kappa$ by $+0.045$ (95\% CI $[0.020, 0.069]$; 15/20 subjects, all seeds
+  positive), while quadratic-weighted $\kappa$ was unchanged ($+0.005$). A quadratic-selection control
+  reproduced the unweighted gain ($+0.055$) but not a quadratic gain ($+0.019$). The evaluation metric,
+  not the presence or absence of distillation, decides the answer.
+  \item \textbf{A corruption map with pre-specified thresholds.} Mild augmentation fixes the mild-noise
+  regime ($\kappa$ 0.426$\to$0.675) without a reliable clean-accuracy change. Strong augmentation passes
+  5 of 9 pre-specified thresholds, lowers clean $\kappa$ suggestively (0.714$\to$0.676) and degrades
+  motion most (0.622$\to$0.481). The clean-trained model nevertheless passes the 0.60 motion threshold
+  and fails worst on severe noise and gain loss; IMU-gated rejection is a hypothesis, not a tested
+  remedy.
+  \item \textbf{Reproducible artifacts and negative results.} Derived tables, notebooks, figure scripts
+  and run histories are archived; the repository is private during review and will be released. The
+  nulls are reported so they can be re-used rather than re-discovered.
 \end{enumerate}

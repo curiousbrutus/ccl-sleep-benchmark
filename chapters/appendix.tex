@@ -1,0 +1,30 @@
+\appendix
+\section{Fold assignment and per-subject results}
+\label{app:folds}
+
+Table~\ref{tab:folds} lists the deterministic subject-wise fold assignment (test subjects). Each subject
+is an anonymous index 0--19; each subject contributes one recorded night. Because every subject appears
+in exactly one test fold, the five test sets partition the 20 subjects. The baseline, distillation and
+robustness studies reuse this assignment.
+
+\begin{table}[h]
+\centering
+\caption{Subject-wise fold assignment (test subjects).}
+\label{tab:folds}
+\begin{tabular}{cl}
+\toprule
+Fold & Test subjects \\
+\midrule
+0 & 4, 9, 14, 19 \\
+1 & 3, 8, 13, 18 \\
+2 & 2, 7, 12, 17 \\
+3 & 1, 6, 11, 16 \\
+4 & 0, 5, 10, 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For transparency, the per-subject quadratic-weighted $\kappa$ on fold 4 (the best fold, used for the
+per-class, ECE and QAT analyses) was 0.836, 0.881, 0.912 and 0.913 for the four test subjects. These
+values are single-fold and should not be read as population estimates; a per-subject analysis across all
+five folds requires exporting predictions for every fold, which we leave to the released code.

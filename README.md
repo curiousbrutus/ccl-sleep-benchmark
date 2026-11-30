@@ -1,6 +1,8 @@
-# A Leakage-Controlled Single-Channel Sleep-Staging Benchmark
+# A Leakage-Controlled Single-Channel Sleep-Staging Baseline
 
-**Status:** preprint, not peer reviewed · v0.1 · 28 November 2026
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24613326.svg)](https://doi.org/10.5281/zenodo.24613326)
+
+**Status:** published preprint on Zenodo, not peer reviewed · v0.5 · 30 November 2026
 **Author:** Eyyüb Güven · [ORCID 0009-0005-6017-8622](https://orcid.org/0009-0005-6017-8622) · eyyub.gvn@gmail.com
 
 This repository contains the manuscript, figures, derived result tables and analysis scripts for a

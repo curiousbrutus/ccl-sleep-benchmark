@@ -1,7 +1,7 @@
 # A Leakage-Controlled Single-Channel Sleep-Staging Benchmark
 
 **Status:** preprint, not peer reviewed · v0.1 · 28 November 2026
-**Author:** Eyyüb Güven (Cyber Cognition Lab, Çorlu, Türkiye; MSc student, Namık Kemal University)
+**Author:** Eyyüb Güven · [ORCID 0009-0005-6017-8622](https://orcid.org/0009-0005-6017-8622) · eyyub.gvn@gmail.com
 
 This repository contains the manuscript, figures, derived result tables and analysis scripts for a
 leakage-controlled benchmark of single-channel sleep staging on Sleep-EDF, including two negative results:
@@ -44,6 +44,8 @@ PDF is `main.pdf`.
 - No human participants were recorded for this study. The n=1 consumer-device pilot mentioned in
   Section 5 is deliberately excluded and is not part of this manuscript.
 
+**DOI:** [10.5281/zenodo.24613326](https://doi.org/10.5281/zenodo.24613326)
+
 ## Citation
 
 ```bibtex
@@ -52,6 +54,7 @@ PDF is `main.pdf`.
   title  = {A Leakage-Controlled Single-Channel Sleep-Staging Baseline: Small Models, Metric-Dependent Distillation, and Corruption Robustness for Wearable EEG},
   year   = {2026},
   note   = {Preprint, Cyber Cognition Lab},
+  doi    = {10.5281/zenodo.24613326},
   url    = {https://github.com/curiousbrutus/ccl-sleep-benchmark}
 }
 ```

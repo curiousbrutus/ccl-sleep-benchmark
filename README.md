@@ -53,7 +53,7 @@ PDF is `main.pdf`.
   author = {Güven, Eyyüb},
   title  = {A Leakage-Controlled Single-Channel Sleep-Staging Baseline: Small Models, Metric-Dependent Distillation, and Corruption Robustness for Wearable EEG},
   year   = {2026},
-  note   = {Preprint, Cyber Cognition Lab},
+  note   = {Preprint},
   doi    = {10.5281/zenodo.24613326},
   url    = {https://github.com/curiousbrutus/ccl-sleep-benchmark}
 }
